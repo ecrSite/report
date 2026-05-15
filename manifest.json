@@ -1,0 +1,18 @@
+{
+    "name": "Panadería App",
+    "short_name": "Panadería",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#8B4513",
+    "description": "Gestión económica para panaderías",
+    "icons": [
+        {
+            "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍞</text></svg>",
+            "sizes": "100x100",
+            "type": "image/svg+xml"
+        }
+    ],
+    "orientation": "portrait",
+    "lang": "es"
+}
