@@ -1,15 +1,20 @@
 // ========================
 // CONFIGURACIÓN DE SUPABASE
 // ========================
-const SUPABASE_URL = 'https://hfxgkiiwjtercirxufbo.supabase.co';  // Reemplaza con tu URL
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmeGdraWl3anRlcmNpcnh1ZmJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTcxNTAsImV4cCI6MjA5NDM5MzE1MH0.3uN_N27euxPDGeT-grn77UvP5850n38_cQJ2ya2QDkY'; // Reemplaza con tu anon key
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = 'https://hfxgkiiwjtercirxufbo.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmeGdraWl3anRlcmNpcnh1ZmJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTcxNTAsImV4cCI6MjA5NDM5MzE1MH0.3uN_N27euxPDGeT-grn77UvP5850n38_cQJ2ya2QDkY';
+
+// Solo declaramos supabase si la librería está cargada
+let supabase;
+if (window.supabase) {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} else {
+    console.error('Supabase no está disponible. Revisa la CDN.');
+}
 
 // ========================
-// INDEXEDDB (wrapper con idb)
+// INDEXEDDB (wrapper mínimo)
 // ========================
-// Para simplificar usaremos una pequeña capa casera, pero lo ideal es usar la librería 'idb'.
-// Aquí una versión mínima funcional.
 const DB_NAME = 'PanaderiaDB';
 const DB_VERSION = 1;
 let db;
@@ -27,7 +32,6 @@ function openDB() {
             db.createObjectStore('movimientos_inventario', { keyPath: 'id' });
             db.createObjectStore('ventas', { keyPath: 'id' });
             db.createObjectStore('gastos', { keyPath: 'id' });
-            // Se pueden añadir más según necesidad
         };
         request.onsuccess = event => {
             db = event.target.result;
@@ -38,24 +42,29 @@ function openDB() {
 }
 
 // Inicializar DB al cargar
-openDB().then(() => console.log('IndexedDB lista'));
+openDB().then(() => console.log('IndexedDB lista')).catch(err => console.error('Error abriendo IndexedDB', err));
 
 // ========================
 // INDICADOR ONLINE/OFFLINE
 // ========================
-window.addEventListener('online', () => {
-    document.getElementById('offline-indicator').style.display = 'none';
-});
-window.addEventListener('offline', () => {
-    document.getElementById('offline-indicator').style.display = 'block';
-});
+function updateOnlineStatus() {
+    const indicator = document.getElementById('offline-indicator');
+    if (!navigator.onLine) {
+        indicator.style.display = 'block';
+    } else {
+        indicator.style.display = 'none';
+    }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus(); // estado inicial
 
 // ========================
 // REGISTRO DEL SERVICE WORKER
 // ========================
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js')
-        .then(reg => console.log('SW registrado'))
+        .then(reg => console.log('SW registrado:', reg.scope))
         .catch(err => console.log('Error SW:', err));
 }
 
@@ -67,21 +76,19 @@ document.querySelectorAll('.nav-link[data-view]').forEach(link => {
         e.preventDefault();
         document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
         link.classList.add('active');
-        // Aquí cargaríamos la vista correspondiente (por ahora no implementado)
-        // Se puede cargar contenido dinámico en #view-container
+        // Aquí cargaríamos la vista correspondiente (próximamente)
     });
 });
 
 // ========================
-// SINCRONIZACIÓN MANUAL (placeholder)
+// SINCRONIZACIÓN MANUAL
 // ========================
 document.getElementById('btn-sync').addEventListener('click', async () => {
     if (!navigator.onLine) {
         alert('Sin conexión. Los datos se sincronizarán cuando vuelva la conexión.');
         return;
     }
-    // En una versión real, aquí recorremos los cambios locales (cola) y los enviamos a Supabase.
-    // También descargaríamos los datos remotos y actualizaríamos IndexedDB.
+    // Aquí irá la lógica real de sincronización
     document.getElementById('last-sync').textContent = new Date().toLocaleTimeString();
 });
 
@@ -89,6 +96,10 @@ document.getElementById('btn-sync').addEventListener('click', async () => {
 // REGISTRO DE COMPRA (EJEMPLO MÍNIMO)
 // ========================
 async function registrarCompra(insumoId, cantidadCompra, costoUnitario) {
+    if (!db) {
+        console.error('IndexedDB no está lista');
+        return;
+    }
     const id = crypto.randomUUID();
     const movimiento = {
         id,
@@ -115,32 +126,28 @@ async function registrarCompra(insumoId, cantidadCompra, costoUnitario) {
     await tx.done;
 
     // Si hay conexión, sincronizar con Supabase
-    if (navigator.onLine) {
+    if (navigator.onLine && supabase) {
         try {
             await supabase.from('movimientos_inventario').insert(movimiento);
             await supabase.from('lotes').insert(lote);
-            // Luego ejecutar la función de ajuste de stock (si es necesario)
         } catch (error) {
             console.error('Error sincronizando compra:', error);
-            // Queda en cola local para reintentar
         }
     }
     actualizarVista();
 }
 
-// Función placeholder para actualizar el dashboard
+// ========================
+// ACTUALIZAR VISTA (placeholder)
+// ========================
 function actualizarVista() {
-    // Lógica para recalcular indicadores desde IndexedDB
+    // Aquí recalcularás los indicadores del dashboard desde IndexedDB
 }
 
-// Escuchar cambios online para sincronizar
+// ========================
+// SINCRONIZACIÓN AL RECUPERAR CONEXIÓN
+// ========================
 window.addEventListener('online', () => {
-    document.getElementById('offline-indicator').style.display = 'none';
-    // Aquí se dispararía la sincronización de la cola offline
     console.log('Conexión recuperada. Sincronizando...');
+    // Disparar sincronización de la cola offline
 });
-
-// Si está offline al cargar
-if (!navigator.onLine) {
-    document.getElementById('offline-indicator').style.display = 'block';
-}
