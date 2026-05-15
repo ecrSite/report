@@ -1,8 +1,8 @@
 // ========================
 // CONFIGURACIÓN DE SUPABASE
 // ========================
-const SUPABASE_URL = 'https://xxxxx.supabase.co';  // Reemplaza con tu URL
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'; // Reemplaza con tu anon key
+const SUPABASE_URL = 'https://hfxgkiiwjtercirxufbo.supabase.co';  // Reemplaza con tu URL
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmeGdraWl3anRlcmNpcnh1ZmJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4MTcxNTAsImV4cCI6MjA5NDM5MzE1MH0.3uN_N27euxPDGeT-grn77UvP5850n38_cQJ2ya2QDkY'; // Reemplaza con tu anon key
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ========================
